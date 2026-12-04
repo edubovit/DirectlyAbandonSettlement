@@ -29,14 +29,15 @@ function Resolve-BuildNamespace {
 }
 
 # Read current version
-$ver = [decimal](Get-Content $versionFile -Raw).Trim()
+$culture = [System.Globalization.CultureInfo]::InvariantCulture
+$ver = [decimal]::Parse((Get-Content $versionFile -Raw).Trim(), $culture)
 
 # Increment version unless skip flag is set
 if (-not $SkipIncrement) {
     $ver += 0.001
     $ver = [Math]::Round($ver, 3)
     # Write back to file
-    Set-Content $versionFile $ver.ToString('0.000')
+    Set-Content $versionFile $ver.ToString('0.000', $culture)
 }
 
 # Determine build type

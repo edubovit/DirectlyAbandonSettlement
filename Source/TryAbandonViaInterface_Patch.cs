@@ -1,7 +1,5 @@
-using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text;
 using HarmonyLib;
 using RimWorld;
 using RimWorld.Planet;
@@ -22,7 +20,7 @@ namespace NoNeedAbandonedSettlement
                 yield break;
 
             var tracker = Find.World.GetComponent<WorldComponent_TileCooldownTracker>();
-            int ticks = tracker?.GetTicksRemaining(abandonedSettlement.Tile) ?? 0;
+            int ticks = tracker?.GetTicksRemaining(abandonedSettlement) ?? 0;
 
             var cmd = new Command_Action
             {
@@ -41,7 +39,7 @@ namespace NoNeedAbandonedSettlement
 
             if (ticks > 0)
             {
-                int days = Mathf.CeilToInt(ticks / 60000f);
+                int days = Mathf.CeilToInt((float)ticks / GenDate.TicksPerDay);
                 cmd.Disable("DAS_CooldownActive".Translate(days));
             }
 
@@ -49,19 +47,34 @@ namespace NoNeedAbandonedSettlement
         }
     }
 
-
-
-    [HarmonyPatch(typeof(SettlementAbandonUtility), "Abandon")]
-    [HarmonyPriority(Priority.Last)]
-    public static class SettlementAbandonUtility_Abandon_Postfix
+    // Both the stock Abandon command and VGE's confirmed Discard call this method.
+    // Quest sites can also create player-faction markers, without abandoning a colony.
+    [HarmonyPatch(typeof(Settlement), nameof(Settlement.Abandon))]
+    public static class Settlement_Abandon_Patch
     {
-        public static void Postfix(MapParent settlement)
-        {
-            // Don’t mutate during load/scribe
-            if (Scribe.mode != LoadSaveMode.Inactive || Current.Game == null || Find.World == null) return;
-            if (settlement == null) return;
+        private sealed record BeforeAbandon(PlanetTile Tile, Faction Owner, HashSet<int> ExistingMarkers);
 
-            AbandonmentUtility.ReconcileAfterVanillaAbandon(settlement.Tile);
+        [HarmonyPriority(Priority.First)]
+        private static void Prefix(Settlement __instance, bool wasGravshipLaunch, out BeforeAbandon __state)
+        {
+            __state = null;
+            if (!wasGravshipLaunch && Scribe.mode == LoadSaveMode.Inactive &&
+                __instance.Faction?.IsPlayer == true && __instance.Spawned && __instance.Tile.Valid)
+            {
+                var existing = Find.WorldObjects.ObjectsAt(__instance.Tile).OfType<AbandonedSettlement>();
+                __state = new BeforeAbandon(__instance.Tile, __instance.Faction, existing.Select(marker => marker.ID).ToHashSet());
+            }
+        }
+
+        [HarmonyPriority(Priority.Last)]
+        private static void Postfix(Settlement __instance, BeforeAbandon __state)
+        {
+            if (__state == null || !__instance.Destroyed || !AbandonmentUtility.TryGetLayer(__state.Tile, out _)) return;
+            var added = Find.WorldObjects.ObjectsAt(__state.Tile).OfType<AbandonedSettlement>()
+                .Where(marker => !__state.ExistingMarkers.Contains(marker.ID) && marker.Faction == __state.Owner &&
+                    marker.def == WorldObjectDefOf.AbandonedSettlement);
+            foreach (var marker in added.ToList())
+                AbandonmentUtility.HandleNewMarker(marker);
         }
     }
 
@@ -71,70 +84,13 @@ namespace NoNeedAbandonedSettlement
         public static void Postfix(AbandonedSettlement __instance, ref string __result)
         {
             var tracker = Find.World.GetComponent<WorldComponent_TileCooldownTracker>();
-            int ticksRemaining = tracker?.GetTicksRemaining(__instance.Tile) ?? 0;
+            int ticksRemaining = tracker?.GetTicksRemaining(__instance) ?? 0;
 
             if (ticksRemaining > 0)
             {
-                int days = Mathf.CeilToInt(ticksRemaining / 60000f);
+                int days = Mathf.CeilToInt((float)ticksRemaining / GenDate.TicksPerDay);
                 __result += "\n" + "DAS_CooldownRemainingLabel".Translate(days);
             }
-        }
-    }
-
-    [HarmonyPatch(typeof(RitualBehaviorWorker_GravshipLaunch), nameof(RitualBehaviorWorker_GravshipLaunch.TryExecuteOn))]
-    [HarmonyPriority(Priority.Last)]
-    public static class RitualBehaviorWorker_GravshipLaunch_TryExecuteOn_DASCompatPatch
-    {
-        private static bool loggedCompatTrigger;
-
-        public static void Postfix(object[] __args)
-        {
-            if (!ModsConfig.IsActive("vanillaexpanded.gravship")) return;
-            if (Scribe.mode != LoadSaveMode.Inactive || Current.Game == null || Find.World == null) return;
-
-            int tile = TryExtractPlayerSettlementTile(__args);
-            if (tile >= 0)
-            {
-                if (Prefs.DevMode && !loggedCompatTrigger)
-                {
-                    LogCompat.Message("[DAS] VGE1 compatibility hook triggered on tile " + tile + ".");
-                    loggedCompatTrigger = true;
-                }
-
-                AbandonmentUtility.ReconcileAfterVanillaAbandon(tile);
-            }
-        }
-
-        private static int TryExtractPlayerSettlementTile(object[] args)
-        {
-            if (args == null) return -1;
-
-            for (int i = 0; i < args.Length; i++)
-            {
-                if (args[i] is MapParent mapParent)
-                {
-                    if (mapParent is Settlement settlement && settlement.Faction == Faction.OfPlayer)
-                        return settlement.Tile;
-
-                    continue;
-                }
-
-                if (args[i] is Map map)
-                {
-                    if (map.Parent is Settlement settlement && settlement.Faction == Faction.OfPlayer)
-                        return settlement.Tile;
-
-                    continue;
-                }
-
-                if (args[i] is TargetInfo target && target.IsValid && target.Map != null)
-                {
-                    if (target.Map.Parent is Settlement settlement && settlement.Faction == Faction.OfPlayer)
-                        return settlement.Tile;
-                }
-            }
-
-            return -1;
         }
     }
 }

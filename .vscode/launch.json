@@ -6,36 +6,27 @@
     "version": "0.2.0",
     "configurations": [
         {
-            "name": "Rimworld Mod Project (Debug)",
+            "name": "RimWorld Mod Project",
             "type": "coreclr",
             "request": "launch",
-            "preLaunchTask": "BuildWindowsDLL: Debug",
-            "buildConfiguration": "Debug",
+            "preLaunchTask": "Build mod",
             "args": [],
-            "program": "F:/SteamLibrary/steamapps/common/RimWorld/RimWorldWin64.exe",
-            "cwd": "${workspaceFolder}",
+            "program": "${input:rimWorldDir}/RimWorld.exe",
+            "cwd": "${input:rimWorldDir}",
             "console": "internalConsole",
             "internalConsoleOptions":"neverOpen",
             "linux": {
-                "program": "../../RimWorldLinux",
-                "preLaunchTask": "BuildLinuxDLL",
+                "program": "${workspaceFolder}/../../RimWorld",
+                "cwd": "${workspaceFolder}/../.."
             }
-        },
+        }
+    ],
+    "inputs": [
         {
-            "name": "Rimworld Mod Project (Release)",
-            "type": "coreclr",
-            "request": "launch",
-            "preLaunchTask": "BuildWindowsDLL: Release",
-            "buildConfiguration": "Release",
-            "args": [],
-            "program": "F:/SteamLibrary/steamapps/common/RimWorld/RimWorldWin64.exe",
-            "cwd": "${workspaceFolder}",
-            "console": "internalConsole",
-            "internalConsoleOptions":"neverOpen",
-            "linux": {
-                "program": "../../RimWorldLinux",
-                "preLaunchTask": "BuildLinuxDLL",
-            }
+            "id": "rimWorldDir",
+            "type": "promptString",
+            "description": "Windows RimWorld 1.7 installation directory",
+            "default": "F:/SteamLibrary/steamapps/common/RimWorld"
         }
     ]
 }
