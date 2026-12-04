@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>DAS.LayerRegression</AssemblyName>
+    <OutputPath>Assemblies/</OutputPath>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+    <DebugType>none</DebugType>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="DirectAbandonSet" HintPath="../1.7/Assemblies/DirectAbandonSet.dll" Private="false" />
+    <PackageReference Include="Krafs.Rimworld.Ref" Version="[1.7.5028-unstable]" IncludeAssets="compile" PrivateAssets="all" />
+  </ItemGroup>
+</Project>

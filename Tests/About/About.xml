@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ModMetaData>
+  <name>Directly Abandon Settlement: Layer Regression</name>
+  <author>Directly Abandon Settlement contributors</author>
+  <packageId>local.das.layerregression</packageId>
+  <supportedVersions><li>1.7</li></supportedVersions>
+  <modDependencies>
+    <li><packageId>Ludeon.RimWorld.Odyssey</packageId><displayName>Odyssey</displayName></li>
+    <li><packageId>jelly.DirectAbandonSettlement</packageId><displayName>Directly Abandon Settlement</displayName></li>
+  </modDependencies>
+  <loadAfter><li>jelly.DirectAbandonSettlement</li></loadAfter>
+  <description>Runs the opt-in -das-layer-test on a new quicktest world.</description>
+</ModMetaData>
