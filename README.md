@@ -25,7 +25,7 @@ Use RimWorld’s normal **Abandon** command. The abandoned-settlement marker cle
 - RimWorld **1.7** has a native build. The package also includes the original 1.3–1.6 assemblies. [Harmony](https://steamcommunity.com/sharedfiles/filedetails/?id=2009463077) is required; Odyssey is optional.
 - On 1.7, removal and cooldowns belong to the marker’s **planet layer and tile**. An orbital departure that leaves no abandoned-settlement marker does nothing to the matching surface tile. Quest-site cleanup, camps, gravship launch craters and kept maps are left alone.
 - Vanilla Gravship Expanded’s **Discard the map** uses the same marker handling as an ordinary abandonment. Starting a launch or choosing **Keep the map** does not start a cooldown.
-- Existing numeric cooldowns keep their original deadlines on the surface. Older versions didn’t store a layer, so previously misplaced markers cannot be identified and repaired automatically. If you return to an older mod build, it can read the surface timers but cannot retain other layers’ timers when it saves.
+- Existing numeric cooldowns keep their original deadlines on the surface. Older versions didn’t store a layer, so previously misplaced markers cannot be identified and repaired automatically. If you downgrade and save with the 1.6 mod, it retains surface deadlines but drops other layers’ timers and all marker IDs. Keep your 1.7 save if you want to preserve those protections.
 
 ---
 
